@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+# Built from what your GitHub Actions CI runs (.github/workflows/code-check.yml, .github/workflows/test.yml, .github/workflows/validate-registries.yml).
+# Review the steps before merging.
+triggers:
+  pull-requests:
+    event: PR
+    branches: ['main']
+  pushes:
+    event: PUSH
+    branches: ['main']
+
+workflows:
+  main:
+    runs-on: linux-large-js
+    # Tasks run on this one machine, which fits most workspaces.
+    # For a large workspace, uncomment workers to add 3 more machines like this one.
+    # They start with every run: large runs can finish sooner, and runs usually use more credits.
+    # https://nx.dev/docs/reference/nx-cloud/ci-config#jobsjobworkers
+    # workers: 3
+    env:
+      NEXT_PUBLIC_APP_URL: 'http://localhost:4000'
+      NEXT_PUBLIC_V0_URL: 'https://v0.dev'
+    steps:
+      # From .github/workflows/code-check.yml (job lint)
+      - name: 'Run affected lint'
+        script: |
+          pnpm exec nx affected -t lint
+      # From .github/workflows/code-check.yml (job format)
+      - name: 'Run build:packages'
+        script: |
+          pnpm run build:packages
+      # From .github/workflows/code-check.yml (job format)
+      - name: 'Check formatting'
+        script: |
+          pnpm exec nx format:check
+      # From .github/workflows/code-check.yml (job tsc)
+      - name: 'Run affected typecheck'
+        script: |
+          pnpm exec nx affected -t typecheck
+      # From .github/workflows/test.yml (job test)
+      - name: 'Run test'
+        script: |
+          pnpm run test
+      # From .github/workflows/validate-registries.yml (job validate)
+      - name: 'Run validate:registries'
+        script: |
+          pnpm run validate:registries
