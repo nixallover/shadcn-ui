@@ -1,0 +1,137 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "sharedGlobals": [
+      {
+        "env": "NODE_ENV"
+      }
+    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals"]
+  },
+  "targetDefaults": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "sharedGlobals",
+        {
+          "env": "NEXT_PUBLIC_APP_URL"
+        },
+        {
+          "env": "UPSTASH_REDIS_REST_URL"
+        },
+        {
+          "env": "UPSTASH_REDIS_REST_TOKEN"
+        },
+        {
+          "env": "COMPONENTS_REGISTRY_URL"
+        },
+        {
+          "env": "REGISTRY_URL"
+        },
+        {
+          "env": "npm_config_user_agent"
+        },
+        {
+          "env": "https_proxy"
+        },
+        {
+          "env": "V0_URL"
+        },
+        {
+          "env": "V0_EDIT_SECRET"
+        },
+        {
+          "env": "DEPLOYMENT_PROTECTION_BYPASS"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**",
+        "{projectRoot}/.next/**",
+        "!{projectRoot}/.next/cache/**",
+        "{projectRoot}/public/r/styles/**",
+        "{projectRoot}/styles/**"
+      ],
+      "cache": true
+    },
+    "preview": {
+      "inputs": [
+        "default",
+        "^default",
+        "sharedGlobals",
+        {
+          "env": "NEXT_PUBLIC_APP_URL"
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/**", "{projectRoot}/.next/**"],
+      "cache": true
+    },
+    "start": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "lint": {
+      "cache": false
+    },
+    "lint:fix": {
+      "cache": false
+    },
+    "format:check": {
+      "cache": false
+    },
+    "format:write": {
+      "cache": true
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "dev": {
+      "cache": false,
+      "continuous": true
+    },
+    "check": {
+      "cache": false
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "registry:build": {
+      "cache": true
+    },
+    "registry:health": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "sharedGlobals",
+        {
+          "env": "MONITOR_MODE"
+        }
+      ],
+      "cache": false
+    },
+    "registry:health:prepare": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "registry:health:check": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "sharedGlobals",
+        {
+          "env": "MONITOR_MODE"
+        }
+      ],
+      "cache": false
+    },
+    "registry:health:publish": {
+      "dependsOn": ["^build"],
+      "cache": false
+    }
+  }
+}
