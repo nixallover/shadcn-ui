@@ -56,7 +56,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - run: pnpm lint
+      - name: Derive base/head SHAs for nx affected
+        uses: nrwl/nx-set-shas@v4
+
+      - run: pnpm exec nx affected -t lint
 
   format:
     runs-on: ubuntu-latest
@@ -97,7 +100,10 @@ jobs:
       - name: Build packages
         run: pnpm build:packages
 
-      - run: pnpm format:check
+      - name: Derive base/head SHAs for nx affected
+        uses: nrwl/nx-set-shas@v4
+
+      - run: pnpm exec nx affected -t format:check
 
   tsc:
     runs-on: ubuntu-latest
@@ -148,4 +154,7 @@ jobs:
       - name: Build registry styles
         run: pnpm --filter=v4 registry:build --style all
 
-      - run: pnpm typecheck
+      - name: Derive base/head SHAs for nx affected
+        uses: nrwl/nx-set-shas@v4
+
+      - run: pnpm exec nx affected -t typecheck
