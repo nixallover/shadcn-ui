@@ -21,6 +21,13 @@ workflows:
       NEXT_PUBLIC_APP_URL: "http://localhost:4000"
       NEXT_PUBLIC_V0_URL: "https://v0.dev"
     steps:
+      # From .github/workflows/code-check.yml (job tsc) and test.yml (job test):
+      # apps/v4's registry:build runs on Bun, which Nx Cloud agents don't ship.
+      - name: "Install Bun"
+        script: |
+          curl -fsSL https://bun.sh/install | bash
+          if [ -n "${NX_CLOUD_PATH:-}" ]; then echo "$HOME/.bun/bin" >> "$NX_CLOUD_PATH"; fi
+          "$HOME/.bun/bin/bun" --version
       # From .github/workflows/code-check.yml (job lint)
       - name: "Run affected lint"
         script: |
@@ -34,12 +41,25 @@ workflows:
         script: |
           pnpm exec nx format:check
       # From .github/workflows/code-check.yml (job tsc)
+      # Fails if a public export of shadcn is removed or changes kind.
+      - name: "Check shadcn exports"
+        script: |
+          node packages/shadcn/scripts/check-exports.mjs
+      # From .github/workflows/code-check.yml (job tsc)
+      # The generated styles under apps/v4/styles are gitignored, and the v4
+      # typecheck imports them. Build them before typechecking.
+      - name: "Build registry styles"
+        script: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          pnpm --filter=v4 registry:build --style all
+      # From .github/workflows/code-check.yml (job tsc)
       - name: "Run affected typecheck"
         script: |
           pnpm exec nx affected -t typecheck
       # From .github/workflows/test.yml (job test)
       - name: "Run test"
         script: |
+          export PATH="$HOME/.bun/bin:$PATH"
           pnpm run test
       # From .github/workflows/validate-registries.yml (job validate)
       - name: "Run validate:registries"
