@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+# Built from what your GitHub Actions CI runs (.github/workflows/code-check.yml, .github/workflows/test.yml, .github/workflows/validate-registries.yml).
+# Review the steps before merging.
+triggers:
+  pull-requests:
+    event: PR
+    branches: ["main"]
+  pushes:
+    event: PUSH
+    branches: ["main"]
+
+workflows:
+  main:
+    runs-on: linux-large-js
+    # Tasks run on this one machine, which fits most workspaces.
+    # For a large workspace, uncomment workers to add 3 more machines like this one.
+    # They start with every run: large runs can finish sooner, and runs usually use more credits.
+    # https://nx.dev/docs/reference/nx-cloud/ci-config#jobsjobworkers
+    # workers: 3
+    env:
+      NEXT_PUBLIC_APP_URL: "http://localhost:4000"
+      NEXT_PUBLIC_V0_URL: "https://v0.dev"
+    steps:
+      # From .github/workflows/code-check.yml (job tsc) and test.yml (job test):
+      # apps/v4's registry:build runs on Bun, which Nx Cloud agents don't ship.
+      # The bun.sh installer needs unzip, which the image lacks, so install the
+      # prebuilt platform package from npm instead. It carries the binary
+      # itself and needs no install scripts.
+      - name: "Install Bun"
+        script: |
+          npm install --global --prefix "$HOME/.bun" @oven/bun-linux-x64
+          mkdir -p "$HOME/.bun/bin"
+          ln -sf "$HOME/.bun/lib/node_modules/@oven/bun-linux-x64/bin/bun" "$HOME/.bun/bin/bun"
+          if [ -n "${NX_CLOUD_PATH:-}" ]; then echo "$HOME/.bun/bin" >> "$NX_CLOUD_PATH"; fi
+          "$HOME/.bun/bin/bun" --version
+      # From .github/workflows/code-check.yml (job lint)
+      - name: "Run affected lint"
+        script: |
+          pnpm exec nx affected -t lint
+      # From .github/workflows/code-check.yml (job format)
+      - name: "Run build:packages"
+        script: |
+          pnpm run build:packages
+      # From .github/workflows/code-check.yml (job format)
+      - name: "Check formatting"
+        script: |
+          pnpm exec nx format:check
+      # From .github/workflows/code-check.yml (job tsc)
+      # Fails if a public export of shadcn is removed or changes kind.
+      - name: "Check shadcn exports"
+        script: |
+          node packages/shadcn/scripts/check-exports.mjs
+      # From .github/workflows/code-check.yml (job tsc)
+      # The generated styles under apps/v4/styles are gitignored, and the v4
+      # typecheck imports them. Build them before typechecking.
+      - name: "Build registry styles"
+        script: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          pnpm --filter=v4 registry:build --style all
+      # From .github/workflows/code-check.yml (job tsc)
+      - name: "Run affected typecheck"
+        script: |
+          pnpm exec nx affected -t typecheck
+      # From .github/workflows/test.yml (job test)
+      # `pnpm test` runs the v4 dev server and every package's Vitest suite in
+      # parallel on one agent. Each Vitest process defaults to one worker per
+      # core, which oversubscribes the CPU until worker RPC times out
+      # ("Timeout calling onTaskUpdate"). Cap the workers per process.
+      #
+      # The packages/tests suite installs its fixture apps (named "my-app")
+      # under packages/tests/temp, inside the workspace, so pnpm links them
+      # into node_modules/.pnpm/node_modules. Teardown deletes temp/ and leaves
+      # those links dangling, which breaks the node_modules cache upload.
+      # Remove dangling links on exit, whether the tests pass or fail.
+      - name: "Run test"
+        script: |
+          trap 'find node_modules/.pnpm/node_modules -xtype l -print -delete' EXIT
+          export PATH="$HOME/.bun/bin:$PATH"
+          export VITEST_MAX_FORKS=2 VITEST_MAX_THREADS=2
+          pnpm run test
+      # From .github/workflows/validate-registries.yml (job validate)
+      - name: "Run validate:registries"
+        script: |
+          pnpm run validate:registries
