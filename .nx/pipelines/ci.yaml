@@ -66,8 +66,15 @@ workflows:
       # parallel on one agent. Each Vitest process defaults to one worker per
       # core, which oversubscribes the CPU until worker RPC times out
       # ("Timeout calling onTaskUpdate"). Cap the workers per process.
+      #
+      # The packages/tests suite installs its fixture apps (named "my-app")
+      # under packages/tests/temp, inside the workspace, so pnpm links them
+      # into node_modules/.pnpm/node_modules. Teardown deletes temp/ and leaves
+      # those links dangling, which breaks the node_modules cache upload.
+      # Remove dangling links on exit, whether the tests pass or fail.
       - name: "Run test"
         script: |
+          trap 'find node_modules/.pnpm/node_modules -xtype l -print -delete' EXIT
           export PATH="$HOME/.bun/bin:$PATH"
           export VITEST_MAX_FORKS=2 VITEST_MAX_THREADS=2
           pnpm run test
