@@ -23,9 +23,14 @@ workflows:
     steps:
       # From .github/workflows/code-check.yml (job tsc) and test.yml (job test):
       # apps/v4's registry:build runs on Bun, which Nx Cloud agents don't ship.
+      # The bun.sh installer needs unzip, which the image lacks, so install the
+      # prebuilt platform package from npm instead. It carries the binary
+      # itself and needs no install scripts.
       - name: "Install Bun"
         script: |
-          curl -fsSL https://bun.sh/install | bash
+          npm install --global --prefix "$HOME/.bun" @oven/bun-linux-x64
+          mkdir -p "$HOME/.bun/bin"
+          ln -sf "$HOME/.bun/lib/node_modules/@oven/bun-linux-x64/bin/bun" "$HOME/.bun/bin/bun"
           if [ -n "${NX_CLOUD_PATH:-}" ]; then echo "$HOME/.bun/bin" >> "$NX_CLOUD_PATH"; fi
           "$HOME/.bun/bin/bun" --version
       # From .github/workflows/code-check.yml (job lint)
