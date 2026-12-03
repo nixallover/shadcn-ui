@@ -62,9 +62,14 @@ workflows:
         script: |
           pnpm exec nx affected -t typecheck
       # From .github/workflows/test.yml (job test)
+      # `pnpm test` runs the v4 dev server and every package's Vitest suite in
+      # parallel on one agent. Each Vitest process defaults to one worker per
+      # core, which oversubscribes the CPU until worker RPC times out
+      # ("Timeout calling onTaskUpdate"). Cap the workers per process.
       - name: "Run test"
         script: |
           export PATH="$HOME/.bun/bin:$PATH"
+          export VITEST_MAX_FORKS=2 VITEST_MAX_THREADS=2
           pnpm run test
       # From .github/workflows/validate-registries.yml (job validate)
       - name: "Run validate:registries"
